@@ -8,6 +8,28 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-03 (modernization) — ruff, 3.14, config rework, typed secrets, mypy
+
+Agreed scope and order with the operator; each is one commit, tested, lint and mypy clean.
+New dev tools were added with `--exclude-newer 2026-11-19` (the steer's two-week age rule),
+then relocked without it so the date doesn't hold back Renovate.
+
+- `44255ff` ruff replaces black + isort.
+- `2326631` Python 3.12 → 3.14 (`requires-python`, `.python-version`).
+- `b5d3b5c` `rclone_config.py` rewritten: the token passes through unchanged (closes the
+  `expires_in` risk from the entry below; a round-trip test carries an unknown field); config
+  merged generically so local overrides and rclone-added keys survive; interpolation off.
+  Output matches the old code's apart from `env_auth = true` (was `True`) and key order.
+- `3c5d981` `secret_manager.py`: typed client, `get_drive_token` / `save_drive_token`, errors
+  carry a note. **Stays on `UpdateSecret`:** the role doesn't grant `PutSecretValue`; a test
+  fails if that changes.
+- `0f8d436` mypy in `lint-ci`; it caught a non-object secret passing unchecked.
+  `src/__init__.py` removed.
+- 14 tests; mutation checks (interpolation on, refresh-token check off, defaults winning,
+  `put_secret_value`) each fail at least one.
+- **Next:** step 4. Carry into it: the code still reads `SECRET_NAME` (variable is
+  `AWS_SECRET_ARN`); the README's broken Glacier IR link; the dry-run switch for the first run.
+
 ## 2026-12-03 (later) — Steps 1–2 done; uv; token guard
 
 - **Step 1 done:** operator merged !108 (GitLab `main` now contains GitHub `main`) and allowed
