@@ -16,7 +16,7 @@ def get_secrets(client: boto3.Session, secret_name: str) -> dict:
         kwargs = {"SecretId": secret_name}
         response = client.get_secret_value(**kwargs)
     except ClientError:
-        print(f"Couldn't get value for secret.")
+        print("Couldn't get value for secret.")
         raise
     else:
         return json.loads(response["SecretString"])
@@ -39,9 +39,9 @@ def update_secrets(client, secret_name, gdrive_token):
         }
         response = client.update_secret(**kwargs)
         if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            print(f"Successfully updated value for secret.")
+            print("Successfully updated value for secret.")
         else:
             print(f"Something went wrong while updating the secret: {response}")
     except ClientError:
-        print(f"Couldn't get value for secret.")
+        print("Couldn't get value for secret.")
         raise

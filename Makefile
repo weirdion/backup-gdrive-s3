@@ -18,13 +18,13 @@ update:
 
 # Run linters locally to fix things
 lint:
-	uv run black $(LINT_TARGETS)
-	uv run isort $(LINT_TARGETS)
+	uv run ruff check --fix $(LINT_TARGETS)
+	uv run ruff format $(LINT_TARGETS)
 
 # Run linters in CI
 lint-ci:
-	uv run black --check $(LINT_TARGETS)
-	uv run isort --check $(LINT_TARGETS)
+	uv run ruff check $(LINT_TARGETS)
+	uv run ruff format --check $(LINT_TARGETS)
 
 # Run tests
 test:

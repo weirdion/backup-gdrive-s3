@@ -51,7 +51,7 @@ def _refreshed_token(rclone_config: RCloneConfig) -> dict:
         except json.JSONDecodeError:
             raise SystemExit(
                 "Token in the rclone config is not valid JSON; keeping the stored token."
-            )
+            ) from None
 
     if not isinstance(token, dict) or not token.get("refresh_token"):
         raise SystemExit("No refresh token in the rclone config; keeping the stored token.")

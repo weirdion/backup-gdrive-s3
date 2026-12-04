@@ -12,9 +12,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black>=26.3.1",
-    "isort>=8.0.1",
     "pytest>=9.0.2",
+    "ruff>=0.17.5",
 ]
 
 # No [build-system]: these are scripts run in place, not a package to install.
@@ -23,9 +22,13 @@ dev = [
 # src/main.py imports its siblings as top-level modules; tests import them the same way.
 pythonpath = ["src"]
 
-[tool.black]
-target-version = ['py312']
+[tool.ruff]
 line-length = 100
 
-[tool.isort]
-profile = "black"
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, pyupgrade, bugbear
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+# src/ modules are imported as top-level names, so ruff can't tell them from third-party ones
+known-first-party = ["main", "rclone_config", "secret_manager"]

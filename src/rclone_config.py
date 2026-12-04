@@ -3,7 +3,6 @@ import os
 from configparser import ConfigParser
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Dict
 
 
 @dataclass
@@ -18,8 +17,8 @@ class GDriveToken:
 class RCloneConfig:
     region: str = "us-east-1"
     storage_class: str = "GLACIER_IR"
-    aws_s3: Dict[str, str] = field(init=False)
-    gdrive: Dict[str, str] = field(init=False)
+    aws_s3: dict[str, str] = field(init=False)
+    gdrive: dict[str, str] = field(init=False)
     file_path: Path = field(init=False, default=Path(".rclone.conf"))
 
     def __post_init__(self):
