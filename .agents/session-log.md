@@ -8,6 +8,18 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-04 (midday) — Paused before the client_id move
+
+- **Done since the entry below:** first real sync (job 18649385108); schedule 4603311 created
+  (Build → Pipeline schedules; README now says schedules live there, not in the YAML); operator
+  fixed the 3 Drive duplicates.
+- **Open for the operator:** confirm in the AWS console that the test file reached
+  `Documents/unsorted/` and the secret changed ~13:09 UTC (needs-verification).
+- **Next when resumed:** the client_id move (backlog, top): operator works through rclone's
+  guide; decide CI variables (recommended) vs inside the secret; agent prepares `setup` on a
+  branch. On 2026-12-05 after 10:15 UTC: read the first scheduled run (rclone result, 0
+  duplicates, artifact) and tick step 8 items. Then steps 6–8.
+
 ## 2026-12-04 (later) — First dry run failed on rclone's AWS region
 
 - **Job 18648357367** (web, `DRY_RUN=true`): `setup` worked (boto3 assumed the role, read the

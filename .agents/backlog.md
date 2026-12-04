@@ -16,8 +16,14 @@ Fix: the operator creates a Google Cloud OAuth client (Desktop app, Drive API on
 Open choice: client ID and secret as protected CI variables or inside the Secrets Manager secret
 (changes the secret's shape and the token round-trip).
 
-**Why parked:** needs the operator in Google Cloud; the first real GitLab sync comes first since
-the shared client still works today.
+Guide: https://rclone.org/drive/#making-your-own-client-id (the operator found it more involved
+than the summary above; follow the guide, not this list). No hosted endpoint is needed: a Desktop
+app client returns to `127.0.0.1` on the machine running `rclone config`. Cutover: new token into
+the secret and client ID/secret into CI in one window between Saturday runs, then a dry run;
+Secrets Manager's previous version is the rollback. Agent can prepare the `setup` change on a
+branch (CI-variables option) once the operator picks where the client ID/secret live.
+
+**Why parked:** needs the operator in Google Cloud; picked up later on 2026-12-04.
 
 **Pull forward:** right after the first real sync. It's December, so "during 2026" is now.
 
