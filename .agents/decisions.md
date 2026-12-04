@@ -90,3 +90,19 @@ rclone bump can't update the checksum; `verify-rclone` fails its merge request u
 
 **Cost:** the runner's minutes are the runner's. Here, about 1 minute of `check` per merge
 request; the image is ~1.2 GB, so the pull dominates.
+
+## 2026-12-04 — The full rclone log is a members-only job artifact (revisits the S3 log)
+
+**Decision:** the sync job keeps the full rclone log as an artifact (`when: always`,
+`access: developer`, `expire_in: 30 days`) instead of uploading it to `sync-logs/` in the bucket.
+The job log still shows counts only. Operator's choice.
+
+**Why:** the first dry run (job 18648357367) failed on AWS credentials, and the S3 upload failed
+the same way, so the log that would explain the failure was lost. An artifact needs no AWS
+access, is one click to read, and expires on its own. **Trade-off accepted:** Drive file names
+now sit on GitLab, readable by project members only.
+
+## 2026-12-04 — Operator confirmations
+
+- `--max-delete` per run: yes; the number comes from the dry run's counts (backlog).
+- The lint-and-test job stays named `check`.

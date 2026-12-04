@@ -70,9 +70,10 @@ sync:
   id_tokens:
     GITLAB_OIDC_TOKEN:
       aud: https://gitlab.com
-  # after_script needs AWS access, rclone and the log to save the token after a failure. It
-  # runs in a separate shell, so these are job variables rather than exports, and the files
-  # live under the project directory, the one place guaranteed to carry over to it.
+  # after_script needs AWS access and the rclone config to save the token after a failure, and
+  # the log for the summary. It runs in a separate shell, so these are job variables rather
+  # than exports, and the files live under the project directory, the one place guaranteed to
+  # carry over to it.
   # boto3 and rclone (env_auth) both read the AWS_* variables. rclone's web-identity call to STS
   # takes its region only from AWS_REGION, not from the remote's `region` in .rclone.conf.
   variables:
@@ -96,13 +97,15 @@ sync:
     # Saved here so a failed save fails the job; after_script covers runs that stop earlier.
     - make run ARGS=clean
   after_script:
-    - export PATH="$RUN_BIN:$PATH"
     - ci/rclone-summary.sh "$SYNC_LOG"
-    # Keep the full log next to the backup, outside the synced Documents/ prefix.
-    - |
-      if [ -f "$SYNC_LOG" ] && [ -f .rclone.conf ]; then
-        rclone copyto --config .rclone.conf "$SYNC_LOG" "AWSS3:$S3_BUCKET_NAME/sync-logs/$CI_JOB_ID.log" \
-          && echo "Full rclone log saved to sync-logs/$CI_JOB_ID.log in the bucket."
-      fi
     # The refreshed Drive token must be saved even when the sync failed or was cancelled.
     - if [ "$CI_JOB_STATUS" != "success" ]; then make run ARGS=clean; fi
+  # The full rclone log, for reading which files a run copied, deleted or failed on. It names
+  # Drive files, so only project members can download it. Kept on failure too: it doesn't need
+  # AWS access, so it survives the runs where something went wrong with it.
+  artifacts:
+    when: always
+    access: developer
+    expire_in: 30 days
+    paths:
+      - .ci-run/rclone-sync.log

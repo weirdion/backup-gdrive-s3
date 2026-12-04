@@ -20,6 +20,8 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
   only because the upload failed loudly. Raised with the operator.
 - **Schedule:** GitLab schedules can't be declared in `.gitlab-ci.yml` (project setting, UI or
   API). Hold it until a dry run passes: the first Saturday run would be real.
+- **Operator decisions:** full log as a members-only job artifact (30 days), not S3; that also
+  closes the blind spot above. `--max-delete` yes, number after the dry run. Job stays `check`.
 - **Next:** operator re-runs "Run pipeline" with `DRY_RUN=true`.
 
 ## 2026-12-04 — Paused, waiting on the operator (steps 5 and the dry run)

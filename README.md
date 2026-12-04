@@ -101,8 +101,8 @@ ARN is the protected, masked CI/CD variable `AWS_ROLE_ARN`.
   rclone would copy and delete without changing the bucket. An API-triggered pipeline is refused
   by AWS.
 - **What the job log shows:** counts only (files transferred, checked, deleted, errors), never
-  file names. The full rclone log is saved to `sync-logs/<job id>.log` in the bucket, outside
-  the synced `Documents/` prefix.
+  file names. The full rclone log, which does name files, is kept as the job's artifact for 30
+  days, downloadable by project members only.
 - **The token round-trip:** the job reads the Drive token from Secrets Manager, rclone refreshes
   it during the sync, and the job saves it back, even when the sync fails. It never saves an
   empty or unreadable token.

@@ -11,8 +11,8 @@ If it is not here and is not in flight, it does not exist.
 deleting and fails. Guards against an empty or wrong Drive listing (bad token, wrong account,
 scope change) wiping `Documents/` in one run. Cheaper and narrower than the versioning item below.
 
-**Why parked:** N should come from a normal week, which the first dry run shows. Operator to
-confirm.
+**Why parked:** N should come from a normal week, which the first dry run shows. Approach
+confirmed by the operator (2026-12-04).
 
 **Pull forward:** after the first `DRY_RUN=true` run's counts are read.
 
