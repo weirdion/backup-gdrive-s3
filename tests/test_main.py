@@ -28,8 +28,8 @@ def secret(monkeypatch, tmp_path):
         store["value"] = token
         store["writes"] += 1
 
-    monkeypatch.setattr(main, "get_secrets", get)
-    monkeypatch.setattr(main, "update_secrets", update)
+    monkeypatch.setattr(main, "get_drive_token", get)
+    monkeypatch.setattr(main, "save_drive_token", update)
     return store
 
 

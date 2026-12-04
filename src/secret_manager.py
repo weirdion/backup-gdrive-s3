@@ -1,47 +1,36 @@
-import json
+"""The Drive token's home between runs: a JSON key-value secret in Secrets Manager."""
 
-import boto3
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING
+
 from botocore.exceptions import ClientError
 
+if TYPE_CHECKING:
+    from types_boto3_secretsmanager.client import SecretsManagerClient
 
-def get_secrets(client: boto3.Session, secret_name: str) -> dict:
+
+def get_drive_token(client: SecretsManagerClient, secret_id: str) -> dict:
+    """The stored Drive token. `secret_id` is the secret's name or ARN."""
+    try:
+        response = client.get_secret_value(SecretId=secret_id)
+    except ClientError as err:
+        err.add_note("Couldn't read the Drive token from Secrets Manager.")
+        raise
+    return json.loads(response["SecretString"])
+
+
+def save_drive_token(client: SecretsManagerClient, secret_id: str, token: dict) -> None:
     """
-    Function that gets the value of a secret.
+    Replace the stored Drive token.
 
-    :return: The value of the secret. When the secret is a string, the value is
-            contained in the `SecretString` field. When the secret is bytes,
-            it is contained in the `SecretBinary` field.
+    Uses UpdateSecret, not PutSecretValue: the CI role is granted only GetSecretValue and
+    UpdateSecret (cloud-infra-foundation), so switching needs a role change there first.
     """
     try:
-        kwargs = {"SecretId": secret_name}
-        response = client.get_secret_value(**kwargs)
-    except ClientError:
-        print("Couldn't get value for secret.")
+        client.update_secret(SecretId=secret_id, SecretString=json.dumps(token))
+    except ClientError as err:
+        err.add_note("Couldn't save the refreshed Drive token to Secrets Manager.")
         raise
-    else:
-        return json.loads(response["SecretString"])
-
-
-def update_secrets(client, secret_name, gdrive_token):
-    """
-    Function that gets the value of a secret.
-
-    :return: The value of the secret. When the secret is a string, the value is
-            contained in the `SecretString` field. When the secret is bytes,
-            it is contained in the `SecretBinary` field.
-    """
-    try:
-        kwargs = {
-            "SecretId": secret_name,
-            "SecretString": (
-                gdrive_token if isinstance(gdrive_token, str) else json.dumps(gdrive_token)
-            ),
-        }
-        response = client.update_secret(**kwargs)
-        if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            print("Successfully updated value for secret.")
-        else:
-            print(f"Something went wrong while updating the secret: {response}")
-    except ClientError:
-        print("Couldn't get value for secret.")
-        raise
+    print("Saved the refreshed Drive token.")

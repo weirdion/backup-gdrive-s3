@@ -14,6 +14,7 @@ dependencies = [
 dev = [
     "pytest>=9.0.2",
     "ruff>=0.17.5",
+    "types-boto3[secretsmanager]>=1.44.5",
 ]
 
 # No [build-system]: these are scripts run in place, not a package to install.
