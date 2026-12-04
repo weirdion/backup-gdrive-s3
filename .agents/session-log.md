@@ -8,6 +8,24 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-04 — Paused, waiting on the operator (steps 5 and the dry run)
+
+- **Where things stand:** step 4 is on GitLab `main`. First pipeline (3151781284, push) green,
+  and the logs show the work: `check` ran ruff, mypy and 14 tests on Python 3.14.10;
+  `verify-rclone` matched the v1.76.0 checksum. Signed out, that job's log is refused
+  (API 401, web page 404, raw log 403).
+- **No backup has run since 2026-11-27.** The sync job has never run against real AWS or Drive.
+- **Waiting on the operator:**
+  1. Step 5: pipeline schedule on `main`, `15 10 * * 6`, UTC.
+  2. A manual run with `DRY_RUN=true`.
+- **Then, together:** read the dry run's counts in the job log (few transfers; deletions only for
+  files really removed from Drive; anything large → read `sync-logs/<job id>.log` before a real
+  run) and tick the items in needs-verification. Then the first real run, then steps 6–8.
+- **Open for the operator to confirm** (decisions.md, 2026-12-04): full rclone log to the bucket
+  rather than a job artifact; `--max-delete` once the dry run shows a normal week (backlog).
+- **Working agreement:** the operator's tool approver rejects long chained shell commands. Write
+  multi-step logic to a script in the scratchpad and run it with one short command.
+
 ## 2026-12-04 — Step 4: GitLab CI (`9dc4c4c`)
 
 - **Built:** `.gitlab-ci.yml` (`check` = lint + mypy + tests on MRs and main; `verify-rclone`

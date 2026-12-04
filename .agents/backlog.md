@@ -5,6 +5,17 @@ If it is not here and is not in flight, it does not exist.
 
 ---
 
+## Cap deletions per run with `--max-delete`
+
+**What:** add `--max-delete N` to the sync, so a run that would delete more than N files stops
+deleting and fails. Guards against an empty or wrong Drive listing (bad token, wrong account,
+scope change) wiping `Documents/` in one run. Cheaper and narrower than the versioning item below.
+
+**Why parked:** N should come from a normal week, which the first dry run shows. Operator to
+confirm.
+
+**Pull forward:** after the first `DRY_RUN=true` run's counts are read.
+
 ## Deletions in Drive are deleted from the backup
 
 **What:** `rclone sync` makes the bucket match Drive, and the role can delete objects. A file

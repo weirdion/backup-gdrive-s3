@@ -16,7 +16,9 @@ Definition of done for the migration (agent-manager initiative, step 8). All of:
 - [ ] A manually run schedule is green, **and** its log shows rclone finished without errors.
 - [ ] The bucket shows new writes from that run.
 - [ ] The secret's last-changed date moved (the refreshed token was saved).
-- [ ] Signed out, the job log is not readable (a request carrying no token).
+- [x] Signed out, the job log is not readable (a request carrying no token). 2026-12-04, on
+      `check` job 18635957527: API trace 401, web job page 404, raw log 403. Same visibility
+      setting covers the sync job.
 - [ ] After the next merge, GitHub `main` equals GitLab `main`.
 - [ ] Renovate's dependency dashboard issue appears in the project.
 
