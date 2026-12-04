@@ -21,6 +21,17 @@ the shared client still works today.
 
 **Pull forward:** right after the first real sync. It's December, so "during 2026" is now.
 
+## Three Drive files are skipped as duplicates
+
+**What:** every run logs "Duplicate object found in source - ignoring" for 3 files: Drive allows
+two files with the same name in one folder, S3 doesn't, so rclone backs up one and skips the
+other. Fix in Drive: the operator renames or removes the copies (the scope is read-only, so
+`rclone dedupe` can't do it from here). Paths are in any sync job's log artifact.
+
+**Why parked:** operator's call which copy to keep.
+
+**Pull forward:** any time; check the next artifact shows 0 duplicates.
+
 ## Deletions in Drive are deleted from the backup
 
 **What:** `rclone sync` makes the bucket match Drive, and the role can delete objects. A file

@@ -30,8 +30,13 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
   deletes up to 50, then exits 7; copies still land.
 - **New, urgent:** rclone warns its shared Drive client_id is being retired during 2026. Backlog
   item at the top; needs the operator in Google Cloud.
-- **Next:** first real sync ("Run pipeline", `DRY_RUN=false`), read it, then create the
-  schedule; then the client_id move; then steps 6–8.
+- **First real sync passed:** job 18649385108 (web): 1 copied, 1 deleted, 871 match, no errors,
+  token saved. First backup since 2026-11-27. Bucket object and secret date are the operator's
+  to confirm (the agent's AWS access doesn't reach this account).
+- **Step 5 done:** schedule 4603311 created by the agent with `glab` at the operator's OK,
+  `15 10 * * 6` UTC on `main`; first run 2026-12-05 10:15 UTC.
+- **Found:** 3 Drive files skipped every run as same-name duplicates (backlog).
+- **Next:** check the 2026-12-05 scheduled run; the client_id move; then steps 6–8.
 
 ## 2026-12-04 — Paused, waiting on the operator (steps 5 and the dry run)
 

@@ -14,8 +14,13 @@ one-line record and keep this list to what is still open.
 Definition of done for the migration (agent-manager initiative, step 8). All of:
 
 - [ ] A manually run schedule is green, **and** its log shows rclone finished without errors.
-- [ ] The bucket shows new writes from that run.
-- [ ] The secret's last-changed date moved (the refreshed token was saved).
+      Partial: the manual real run (job 18649385108, web, 2026-12-04) is green, rclone finished
+      without errors (1 copied, 1 deleted, 871 match). The schedule (4603311, `15 10 * * 6` UTC)
+      first fires 2026-12-05 10:15 UTC; tick on that run.
+- [ ] The bucket shows new writes from that run. rclone logged the copy under `unsorted/` as
+      done; operator to confirm the object in the bucket (the agent has no AWS access here).
+- [ ] The secret's last-changed date moved (the refreshed token was saved). Job logged
+      "Saved the refreshed Drive token."; operator to confirm the date in the console.
 - [x] Signed out, the job log is not readable (a request carrying no token). 2026-12-04, on
       `check` job 18635957527: API trace 401, web job page 404, raw log 403. Same visibility
       setting covers the sync job.
