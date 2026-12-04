@@ -8,6 +8,33 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-04 — Step 4: GitLab CI (`9dc4c4c`)
+
+- **Built:** `.gitlab-ci.yml` (`check` = lint + mypy + tests on MRs and main; `verify-rclone`
+  when the CI pins change; `sync` on schedule/web on `main` only, `id_tokens` aud
+  `https://gitlab.com`, `resource_group: sync`), `ci/install-rclone.sh`, `ci/rclone-summary.sh`,
+  `renovate.json` (runner template + rclone manager; Python packages grouped; `.python-version`
+  left to humans). `.github/` removed; README rewritten for GitLab; code reads `AWS_SECRET_ARN`.
+- **Pins:** uv image `0.13.9-python3.14-trixie` by digest (uv released 2026-11-17); rclone
+  v1.76.0 (2026-11-06), SHA256 taken from its `SHA256SUMS` after checking the PGP signature
+  (key `FBF737EC…54FA`) and re-hashing the zip.
+- **Caught before commit:**
+  - rclone reads every `RCLONE_<NAME>` env var as a flag; `RCLONE_VERSION` would have made every
+    rclone call `--version`. Pins are `PINNED_RCLONE_*`; the log path is `SYNC_LOG`.
+  - `GDrive: ` in a plain YAML script line parsed as a mapping (GitLab lint). Quoted.
+  - `after_script` may run in a fresh container; token file, rclone binary and log moved from
+    `/tmp` and `/usr/local/bin` to `$CI_PROJECT_DIR/.ci-run/` (gitignored).
+- **Verified offline** in the pinned image: script and after_script in separate containers sharing
+  only the project dir, for dry-run, real, rclone-fails and setup-fails. Correct in all four:
+  dry run leaves `Documents/` alone; counts only in the job log; log saved to `sync-logs/`;
+  token saved in script on success, from after_script on failure. AWS, Drive and `make run`
+  were stand-ins — see needs-verification.
+- **Decisions taken here, flagged to the operator:** full rclone log to `sync-logs/<job id>.log`
+  in the bucket rather than a job artifact (keeps file names out of GitLab entirely); job named
+  `check` (runs tests too) rather than `lint`.
+- **Next:** push; confirm the first `main` pipeline (`check`, `verify-rclone`) is green; then
+  step 5 (schedule) and the first manual run with `DRY_RUN=true`.
+
 ## 2026-12-03 (modernization) — ruff, 3.14, config rework, typed secrets, mypy
 
 Agreed scope and order with the operator; each is one commit, tested, lint and mypy clean.

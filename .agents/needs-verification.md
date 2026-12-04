@@ -21,3 +21,18 @@ Definition of done for the migration (agent-manager initiative, step 8). All of:
 - [ ] Renovate's dependency dashboard issue appears in the project.
 
 Only after all of these does `cloud-infra-foundation` remove the GitHub role.
+
+## untested — Parts of the sync job only stand-ins have exercised
+
+The job's shell flow was run offline (2026-12-04) with stand-ins for these. The first
+`DRY_RUN=true` run confirms them:
+
+- [ ] boto3 and rclone both assume the role from `AWS_ROLE_ARN` + the token file.
+- [ ] `make run ARGS=setup` installs runtime deps only (`UV_NO_DEV`, `UV_LOCKED`) and writes a
+      config rclone accepts against real Drive and S3.
+- [ ] The dry-run counts are plausible: few transfers, deletions only for files really removed
+      from Drive. A large number of either means stop and look at `sync-logs/<job id>.log`
+      before a real run.
+- [ ] The rclone log upload to `sync-logs/` succeeds (the role's `PutObject` on the bucket).
+- [ ] The saved token's keys after the run (whether rclone 1.76 added fields; the code now
+      passes them through either way).
