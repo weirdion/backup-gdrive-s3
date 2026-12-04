@@ -1,103 +1,80 @@
+"""The rclone config file: built from the stored Drive token, read back after the sync."""
+
 import json
-import os
 from configparser import ConfigParser
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+CONFIG_PATH = Path(".rclone.conf")
 
-@dataclass
-class GDriveToken:
-    access_token: str = ""
-    token_type: str = "Bearer"
-    refresh_token: str = ""
-    expiry: str = ""  # Keeping this as string since rclone manages the date
+# Remote names are part of the sync command (`rclone sync GDrive: AWSS3:<bucket>/...`).
+S3_REMOTE = "AWSS3"
+DRIVE_REMOTE = "GDrive"
+
+DEFAULTS: dict[str, dict[str, str]] = {
+    S3_REMOTE: {
+        "type": "s3",
+        "provider": "AWS",
+        "region": "us-east-1",
+        # credentials come from the environment (the CI job's web identity role)
+        "env_auth": "true",
+        "acl": "private",
+        "storage_class": "GLACIER_IR",
+        "bucket_acl": "private",
+        "sse_customer_algorithm": "",
+    },
+    DRIVE_REMOTE: {
+        "type": "drive",
+        "scope": "drive.readonly",
+        "team_drive": "",
+    },
+}
 
 
-@dataclass
-class RCloneConfig:
-    region: str = "us-east-1"
-    storage_class: str = "GLACIER_IR"
-    aws_s3: dict[str, str] = field(init=False)
-    gdrive: dict[str, str] = field(init=False)
-    file_path: Path = field(init=False, default=Path(".rclone.conf"))
+class TokenUnavailable(Exception):
+    """The config file holds no token worth saving."""
 
-    def __post_init__(self):
-        self.aws_s3 = {
-            "type": "s3",
-            "provider": "AWS",
-            "region": self.region,
-            "env_auth": True,
-            "acl": "private",
-            "storage_class": self.storage_class,
-            "bucket_acl": "private",
-            "sse_customer_algorithm": "",
-        }
-        self.gdrive = {
-            "type": "drive",
-            "scope": "drive.readonly",
-            "token": asdict(GDriveToken()),
-            "team_drive": "",
-        }
 
-    def load_from_file(self):
-        if self.file_path.exists():
-            config = ConfigParser()
-            config.read(self.file_path)
+def _parser() -> ConfigParser:
+    # No interpolation: a '%' in a token must be read as-is, not as a reference.
+    return ConfigParser(interpolation=None)
 
-            self.aws_s3 = {
-                "type": config.get("AWSS3", "type", fallback=self.aws_s3["type"]),
-                "provider": config.get("AWSS3", "provider", fallback=self.aws_s3["provider"]),
-                "region": config.get("AWSS3", "region", fallback=self.aws_s3["region"]),
-                "env_auth": config.getboolean(
-                    "AWSS3", "env_auth", fallback=self.aws_s3["env_auth"]
-                ),
-                "acl": config.get("AWSS3", "acl", fallback=self.aws_s3["acl"]),
-                "storage_class": config.get(
-                    "AWSS3", "storage_class", fallback=self.aws_s3["storage_class"]
-                ),
-                "bucket_acl": config.get("AWSS3", "bucket_acl", fallback=self.aws_s3["bucket_acl"]),
-                "sse_customer_algorithm": config.get(
-                    "AWSS3",
-                    "sse_customer_algorithm",
-                    fallback=self.aws_s3["sse_customer_algorithm"],
-                ),
-            }
 
-            self.gdrive = {
-                "type": config.get("GDrive", "type", fallback=self.gdrive["type"]),
-                "scope": config.get("GDrive", "scope", fallback=self.gdrive["scope"]),
-                "token": config.get("GDrive", "token", fallback=self.gdrive["token"]),
-                "team_drive": config.get(
-                    "GDrive", "team_drive", fallback=self.gdrive["team_drive"]
-                ),
-            }
+def write_config(token: dict, path: Path = CONFIG_PATH) -> None:
+    """
+    Write the rclone config with the given Drive token.
 
-    def save_to_file(self):
-        config = ConfigParser()
-        config.add_section("AWSS3")
-        config.set("AWSS3", "type", self.aws_s3["type"])
-        config.set("AWSS3", "provider", self.aws_s3["provider"])
-        config.set("AWSS3", "region", self.aws_s3["region"])
-        config.set("AWSS3", "env_auth", str(self.aws_s3["env_auth"]))
-        config.set("AWSS3", "acl", self.aws_s3["acl"])
-        config.set("AWSS3", "storage_class", self.aws_s3["storage_class"])
-        config.set("AWSS3", "bucket_acl", self.aws_s3["bucket_acl"])
-        config.set("AWSS3", "sse_customer_algorithm", self.aws_s3["sse_customer_algorithm"])
+    Values already in an existing file win over the defaults, so a local .rclone.conf can
+    override settings; anything rclone added to the file is kept. The token is stored
+    exactly as given: rclone owns its fields.
+    """
+    config = _parser()
+    config.read(path)
+    for section, defaults in DEFAULTS.items():
+        if not config.has_section(section):
+            config.add_section(section)
+        for key, value in defaults.items():
+            if not config.has_option(section, key):
+                config.set(section, key, value)
+    config.set(DRIVE_REMOTE, "token", json.dumps(token))
 
-        config.add_section("GDrive")
-        config.set("GDrive", "type", self.gdrive["type"])
-        config.set("GDrive", "scope", self.gdrive["scope"])
-        config.set("GDrive", "token", json.dumps(self.gdrive["token"]))
-        config.set("GDrive", "team_drive", self.gdrive["team_drive"])
+    with path.open("w", encoding="utf-8") as f:
+        config.write(f)
 
-        with self.file_path.open("w", encoding="utf-8") as f:
-            config.write(f)
 
-    def delete_config_file(self):
-        # delete file_path
-        if self.file_path.exists():
-            os.remove(self.file_path)
-            print(f"Config file '{self.file_path}' deleted.")
+def read_token(path: Path = CONFIG_PATH) -> dict:
+    """The Drive token from the config file. Raises TokenUnavailable if it can't be saved."""
+    if not path.exists():
+        raise TokenUnavailable(f"{path} not found")
 
-    def update_gdrive_token(self, new_token: GDriveToken):
-        self.gdrive["token"] = asdict(new_token)
+    config = _parser()
+    config.read(path)
+    raw = config.get(DRIVE_REMOTE, "token", fallback=None)
+    if raw is None:
+        raise TokenUnavailable(f"no token in {path}")
+    try:
+        token = json.loads(raw)
+    except json.JSONDecodeError:
+        raise TokenUnavailable(f"the token in {path} is not valid JSON") from None
+    if not isinstance(token, dict) or not token.get("refresh_token"):
+        raise TokenUnavailable(f"no refresh token in {path}")
+    return token
