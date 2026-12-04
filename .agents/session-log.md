@@ -8,6 +8,27 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-03 (later) — Steps 1–2 done; uv; token guard
+
+- **Step 1 done:** operator merged !108 (GitLab `main` now contains GitHub `main`) and allowed
+  maintainers to push to `main`; the agent setup is pushed.
+- **Step 2 done:** CI variables `AWS_ROLE_ARN`, `AWS_SECRET_ARN`, `S3_BUCKET_NAME` are set,
+  protected, masked, hidden and raw (checked by key and flags only). Note: the code still reads
+  `SECRET_NAME`; step 4 reconciles the name.
+- **Poetry → uv** (`a2f30a4`): same Python floor, same 20 locked versions as `poetry.lock`
+  (compared package by package). `make install`, `lint-ci`, `run` and
+  `uv sync --locked --no-dev` all work.
+- **Token guard** (`6865cf8`): `clean` exits without saving when the config is missing, the
+  token isn't JSON, or there is no refresh token. 4 tests; all fail against the old `clean`.
+- **Operator decisions:** the backup gap is small (few new Drive files), so modernizing before
+  the first GitLab run is acceptable; **the first GitLab sync is a dry run**.
+- **Risk to check on the dry run:** `setup` builds `GDriveToken(**secret)`, which rejects any
+  key it doesn't know. A current rclone may write extra token fields (e.g. `expires_in`) that
+  the 2024 apt version didn't; once saved, the next `setup` would fail. Not confirmed — look at
+  the token keys after the first run.
+- **Next:** agree the modernization scope, then step 4 (`.gitlab-ci.yml` on uv, dry-run switch,
+  `.github/` removed, `renovate.json`).
+
 ## 2026-12-03 — Agent setup; GitLab migration starts here
 
 - **Context:** first agent session in this repo, from agent-manager's initiative brief

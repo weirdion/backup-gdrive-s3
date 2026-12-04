@@ -29,10 +29,10 @@ visible from this repo, and any change to the bucket or role belongs to `cloud-i
 
 **Pull forward:** the next change that touches those files.
 
-## No tests
+## Thin test coverage
 
-**What:** `tests/` is empty, so CI runs lint only. The config load/save and token round-trip
-are the parts worth covering.
+**What:** only `clean()`'s token guard is tested (`tests/test_clean.py`). The config
+load/save and `setup`'s path from secret to config file have no tests.
 
 **Why parked:** not part of the migration.
 
