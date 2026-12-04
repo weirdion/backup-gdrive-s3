@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import pytest
 
@@ -19,7 +20,7 @@ def secret(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SECRET_NAME", "test-secret")
     monkeypatch.setattr(main, "_init_secrets_manager_client", lambda: object())
-    store = {"value": dict(TOKEN), "writes": 0}
+    store: dict[str, Any] = {"value": dict(TOKEN), "writes": 0}
 
     def get(client, name):
         return json.loads(json.dumps(store["value"]))

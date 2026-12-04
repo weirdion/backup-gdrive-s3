@@ -1,20 +1,23 @@
+from __future__ import annotations
+
 import argparse
 import os
+from typing import TYPE_CHECKING
 
 import boto3
 
 from rclone_config import TokenUnavailable, read_token, write_config
 from secret_manager import get_drive_token, save_drive_token
 
-
-def _init_secrets_manager_client():
-    # Initialize the AWS Secrets Manager client
-    session = boto3.session.Session()
-    client = session.client(service_name="secretsmanager", region_name="us-east-1")
-    return client
+if TYPE_CHECKING:
+    from types_boto3_secretsmanager.client import SecretsManagerClient
 
 
-def setup():
+def _init_secrets_manager_client() -> SecretsManagerClient:
+    return boto3.client("secretsmanager", region_name="us-east-1")
+
+
+def setup() -> None:
     """Write the rclone config with the Drive token from Secrets Manager."""
     secrets_manager = _init_secrets_manager_client()
     token = get_drive_token(secrets_manager, os.environ["SECRET_NAME"])
@@ -23,7 +26,7 @@ def setup():
     write_config(token)
 
 
-def clean():
+def clean() -> None:
     """
     Save the token rclone refreshed during the sync back to Secrets Manager.
 

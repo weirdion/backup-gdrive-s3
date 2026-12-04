@@ -18,7 +18,10 @@ def get_drive_token(client: SecretsManagerClient, secret_id: str) -> dict:
     except ClientError as err:
         err.add_note("Couldn't read the Drive token from Secrets Manager.")
         raise
-    return json.loads(response["SecretString"])
+    token = json.loads(response["SecretString"])
+    if not isinstance(token, dict):
+        raise ValueError("The Drive token secret is not a JSON object of key-value pairs.")
+    return token
 
 
 def save_drive_token(client: SecretsManagerClient, secret_id: str, token: dict) -> None:

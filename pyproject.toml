@@ -12,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=9.0.2",
     "ruff>=0.17.5",
     "types-boto3[secretsmanager]>=1.44.5",
@@ -33,3 +34,15 @@ select = ["E", "W", "F", "I", "UP", "B"]
 [tool.ruff.lint.isort]
 # src/ modules are imported as top-level names, so ruff can't tell them from third-party ones
 known-first-party = ["main", "rclone_config", "secret_manager"]
+
+[tool.mypy]
+mypy_path = "src"
+files = ["src", "tests"]
+check_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# Every function in src/ states its types; tests only need their bodies checked.
+module = ["main", "rclone_config", "secret_manager"]
+disallow_untyped_defs = true

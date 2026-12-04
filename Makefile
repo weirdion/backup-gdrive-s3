@@ -1,4 +1,4 @@
-.PHONY: install update test run clean
+.PHONY: install update lint lint-ci typecheck test run clean
 
 # Define variables
 SRC_DIR=src
@@ -25,6 +25,11 @@ lint:
 lint-ci:
 	uv run ruff check $(LINT_TARGETS)
 	uv run ruff format --check $(LINT_TARGETS)
+	uv run mypy
+
+# Type-check src and tests (paths are set in pyproject.toml)
+typecheck:
+	uv run mypy
 
 # Run tests
 test:

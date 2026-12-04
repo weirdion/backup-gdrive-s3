@@ -50,3 +50,11 @@ def test_save_failure_is_raised_with_a_readable_note(stubbed):
     with pytest.raises(ClientError) as raised:
         save_drive_token(client, SECRET_ID, TOKEN)
     assert "Couldn't save the refreshed Drive token" in raised.value.__notes__[0]
+
+
+def test_get_rejects_a_secret_that_is_not_key_value_pairs(stubbed):
+    client, stubber = stubbed
+    stubber.add_response("get_secret_value", {"SecretString": '"just a string"'})
+
+    with pytest.raises(ValueError):
+        get_drive_token(client, SECRET_ID)
