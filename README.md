@@ -96,7 +96,9 @@ ARN is the protected, masked CI/CD variable `AWS_ROLE_ARN`.
 
 ## Running the sync
 
-- **Weekly:** a pipeline schedule on `main` runs the `sync` job.
+- **Weekly:** a pipeline schedule on `main`, Saturdays at 10:15 UTC, runs the `sync` job.
+  GitLab keeps schedules in the project's settings (Build → Pipeline schedules), not in
+  `.gitlab-ci.yml`; the file only limits `sync` to scheduled and manual pipelines.
 - **By hand:** Build → Pipelines → Run pipeline, on `main`. Set `DRY_RUN` to `true` to see what
   rclone would copy and delete without changing the bucket. An API-triggered pipeline is refused
   by AWS.

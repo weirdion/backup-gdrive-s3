@@ -28,9 +28,8 @@ two files with the same name in one folder, S3 doesn't, so rclone backs up one a
 other. Fix in Drive: the operator renames or removes the copies (the scope is read-only, so
 `rclone dedupe` can't do it from here). Paths are in any sync job's log artifact.
 
-**Why parked:** operator's call which copy to keep.
-
-**Pull forward:** any time; check the next artifact shows 0 duplicates.
+**Status:** operator fixed the copies in Drive (2026-12-04). Close this entry once the next
+run's artifact shows 0 duplicates.
 
 ## Deletions in Drive are deleted from the backup
 
