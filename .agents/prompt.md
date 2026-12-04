@@ -32,5 +32,6 @@ Durable context — what this does, how it is set up, what it costs — lives in
 - LOCAL: **A green job is not a backup.** The sync is verified by rclone's own result, new writes
   in the bucket, and the secret's last-changed date moving. — *Why:* the token save runs even
   when the sync fails, so the job can look fine while nothing was copied.
-- LOCAL: Toolchain is Poetry + `make` (`make lint`, `make lint-ci`, `make run ARGS=...`).
-  Formatting is black + isort at line length 100.
+- LOCAL: Toolchain is uv + `make` (`make install`, `make lint`, `make lint-ci`, `make test`,
+  `make run ARGS=...`). ruff formats and lints at line length 100; mypy runs in `lint-ci`.
+  Python 3.14.
