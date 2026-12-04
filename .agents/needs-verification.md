@@ -29,7 +29,10 @@ Only after all of these does `cloud-infra-foundation` remove the GitHub role.
 The job's shell flow was run offline (2026-12-04) with stand-ins for these. The first
 `DRY_RUN=true` run confirms them:
 
-- [ ] boto3 and rclone both assume the role from `AWS_ROLE_ARN` + the token file.
+- [x] boto3 assumes the role: job 18648357367 (2026-12-04) read the secret in `setup` and
+      saved it with `UpdateSecret` in `clean`.
+- [ ] rclone assumes the role. Failed in job 18648357367: "Missing Region" on STS (rclone takes
+      the STS region only from `AWS_REGION`); fixed by setting it on the job.
 - [ ] `make run ARGS=setup` installs runtime deps only (`UV_NO_DEV`, `UV_LOCKED`) and writes a
       config rclone accepts against real Drive and S3.
 - [ ] The dry-run counts are plausible: few transfers, deletions only for files really removed

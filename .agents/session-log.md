@@ -8,6 +8,20 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-04 (later) — First dry run failed on rclone's AWS region
+
+- **Job 18648357367** (web, `DRY_RUN=true`): `setup` worked (boto3 assumed the role, read the
+  secret); rclone failed on every S3 call with "STS: AssumeRoleWithWebIdentity … Missing
+  Region", so no sync and no log upload. `clean` in after_script saved the token (guard held).
+- **Fix:** `AWS_REGION: us-east-1` on the sync job. Reproduced offline: without it, the same
+  endpoint error; with it, rclone moves on to calling STS.
+- **Blind spot seen:** when rclone fails before printing stats, the job log says only "No stats
+  in the rclone log", and the log upload uses the same credentials, so the cause was visible
+  only because the upload failed loudly. Raised with the operator.
+- **Schedule:** GitLab schedules can't be declared in `.gitlab-ci.yml` (project setting, UI or
+  API). Hold it until a dry run passes: the first Saturday run would be real.
+- **Next:** operator re-runs "Run pipeline" with `DRY_RUN=true`.
+
 ## 2026-12-04 — Paused, waiting on the operator (steps 5 and the dry run)
 
 - **Where things stand:** step 4 is on GitLab `main`. First pipeline (3151781284, push) green,

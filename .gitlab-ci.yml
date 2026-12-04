@@ -73,8 +73,10 @@ sync:
   # after_script needs AWS access, rclone and the log to save the token after a failure. It
   # runs in a separate shell, so these are job variables rather than exports, and the files
   # live under the project directory, the one place guaranteed to carry over to it.
-  # boto3 and rclone (env_auth) both read the AWS_* variables.
+  # boto3 and rclone (env_auth) both read the AWS_* variables. rclone's web-identity call to STS
+  # takes its region only from AWS_REGION, not from the remote's `region` in .rclone.conf.
   variables:
+    AWS_REGION: us-east-1
     AWS_WEB_IDENTITY_TOKEN_FILE: $CI_PROJECT_DIR/.ci-run/web-identity-token
     AWS_ROLE_SESSION_NAME: backup-gdrive-s3-$CI_JOB_ID
     UV_NO_DEV: "1"
