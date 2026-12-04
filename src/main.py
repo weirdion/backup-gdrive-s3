@@ -20,7 +20,7 @@ def _init_secrets_manager_client() -> SecretsManagerClient:
 def setup() -> None:
     """Write the rclone config with the Drive token from Secrets Manager."""
     secrets_manager = _init_secrets_manager_client()
-    token = get_drive_token(secrets_manager, os.environ["SECRET_NAME"])
+    token = get_drive_token(secrets_manager, os.environ["AWS_SECRET_ARN"])
     if not token.get("refresh_token"):
         raise SystemExit("The stored Drive token has no refresh token; re-authorise Drive.")
     write_config(token)
@@ -40,7 +40,7 @@ def clean() -> None:
         raise SystemExit(f"{err}; keeping the stored token.") from None
 
     secrets_manager = _init_secrets_manager_client()
-    save_drive_token(secrets_manager, os.environ["SECRET_NAME"], token)
+    save_drive_token(secrets_manager, os.environ["AWS_SECRET_ARN"], token)
 
 
 if __name__ == "__main__":

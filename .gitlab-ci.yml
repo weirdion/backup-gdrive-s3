@@ -1,0 +1,106 @@
+# Weekly Google Drive → S3 backup, plus checks on merge requests and main.
+#
+# The repo is public; job logs are not. CI/CD visibility is "project members only" and public
+# pipelines are off (Settings → General → Visibility). The role ARN, secret ARN and bucket name
+# are protected, masked CI/CD variables: AWS_ROLE_ARN, AWS_SECRET_ARN, S3_BUCKET_NAME.
+#
+# The AWS role trusts only protected `main` in `schedule` or `web` pipelines
+# (cloud-infra-foundation). Run the sync with "Run pipeline" or by playing the schedule; an
+# API-triggered pipeline is refused by AWS.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request already gets the merge request pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages: [check, sync]
+
+variables:
+  # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
+  UV_IMAGE: ghcr.io/astral-sh/uv:0.13.9-python3.14-trixie@sha256:b7389fc779a8b057a5e8007ea676b2f99a5cb16e2d0f3d0d9b9888167671d4d5
+  # Use the image's Python, and fail rather than re-resolve if uv.lock is out of date.
+  UV_PYTHON_DOWNLOADS: never
+  UV_LOCKED: "1"
+  # Renovate bumps the version; the checksum is updated by hand from the release's signed
+  # SHA256SUMS (see ci/install-rclone.sh). verify-rclone fails until they match.
+  PINNED_RCLONE_VERSION: v1.76.0
+  PINNED_RCLONE_SHA256: b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
+  DRY_RUN:
+    value: "false"
+    options: ["false", "true"]
+    description: "true: rclone reports what it would copy and delete, and changes nothing in the bucket."
+
+.on-merge-requests-and-main:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+check:
+  stage: check
+  image: $UV_IMAGE
+  interruptible: true
+  rules: !reference [.on-merge-requests-and-main, rules]
+  script:
+    - make lint-ci
+    - make test
+
+# The sync only runs on a schedule; this catches a bad rclone pin before it reaches one.
+verify-rclone:
+  stage: check
+  image: $UV_IMAGE
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [.gitlab-ci.yml, ci/install-rclone.sh]
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [.gitlab-ci.yml, ci/install-rclone.sh]
+  script:
+    - ci/install-rclone.sh
+
+sync:
+  stage: sync
+  image: $UV_IMAGE
+  rules:
+    - if: ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web") && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  # One sync at a time: two runs would race to save the refreshed token.
+  resource_group: sync
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
+  # after_script needs AWS access, rclone and the log to save the token after a failure. It
+  # runs in a separate shell, so these are job variables rather than exports, and the files
+  # live under the project directory, the one place guaranteed to carry over to it.
+  # boto3 and rclone (env_auth) both read the AWS_* variables.
+  variables:
+    AWS_WEB_IDENTITY_TOKEN_FILE: $CI_PROJECT_DIR/.ci-run/web-identity-token
+    AWS_ROLE_SESSION_NAME: backup-gdrive-s3-$CI_JOB_ID
+    UV_NO_DEV: "1"
+    RUN_BIN: $CI_PROJECT_DIR/.ci-run/bin
+    # The full log names Drive files, so it stays off the job log (see ci/rclone-summary.sh).
+    SYNC_LOG: $CI_PROJECT_DIR/.ci-run/rclone-sync.log
+  before_script:
+    - mkdir -p "$RUN_BIN"
+    - printf '%s' "$GITLAB_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - ci/install-rclone.sh "$RUN_BIN"
+  script:
+    - export PATH="$RUN_BIN:$PATH"
+    - make run ARGS=setup
+    - if [ "$DRY_RUN" = "true" ]; then DRY_RUN_FLAG=--dry-run; else DRY_RUN_FLAG=; fi
+    - 'rclone sync $DRY_RUN_FLAG --config .rclone.conf --log-file "$SYNC_LOG" --log-level INFO GDrive: "AWSS3:$S3_BUCKET_NAME/Documents"'
+    - echo "rclone finished without errors${DRY_RUN_FLAG:+ (dry run; nothing was changed)}."
+    # Saved here so a failed save fails the job; after_script covers runs that stop earlier.
+    - make run ARGS=clean
+  after_script:
+    - export PATH="$RUN_BIN:$PATH"
+    - ci/rclone-summary.sh "$SYNC_LOG"
+    # Keep the full log next to the backup, outside the synced Documents/ prefix.
+    - |
+      if [ -f "$SYNC_LOG" ] && [ -f .rclone.conf ]; then
+        rclone copyto --config .rclone.conf "$SYNC_LOG" "AWSS3:$S3_BUCKET_NAME/sync-logs/$CI_JOB_ID.log" \
+          && echo "Full rclone log saved to sync-logs/$CI_JOB_ID.log in the bucket."
+      fi
+    # The refreshed Drive token must be saved even when the sync failed or was cancelled.
+    - if [ "$CI_JOB_STATUS" != "success" ]; then make run ARGS=clean; fi

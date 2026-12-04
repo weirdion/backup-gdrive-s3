@@ -3,7 +3,7 @@ Backup scripts for syncing Google Drive to S3 Glacier IR
 
 This project uses [rclone](https://github.com/rclone/rclone) for all sync operations, with some python scripts to set up configuration and access.
 
-The sync operation is run with github workflow on a schedule.
+The sync runs weekly as a scheduled GitLab CI pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)).
 
 ## Architecture overview
 
@@ -34,13 +34,13 @@ AWS is used to archive all the documents from Google Drive. There are three comp
 
 #### 1. Secrets Manager
 
-The Google Drive token is stored as key-value pairs in Secrets Manager. The name of the secret is stored in GH Actions as a secret - `SECRET_NAME`.
+The Google Drive token is stored as key-value pairs in Secrets Manager. The secret's ARN is the protected, masked CI/CD variable `AWS_SECRET_ARN`.
 
 [Secrets Manager Pricing](https://aws.amazon.com/secrets-manager/pricing/) : $0.40/month + $0.05 per 10,000 API Calls = $0.45/month
 
 #### 2. S3 Bucket
 
-A private S3 Bucket is used to archive all the documents. The configuration uses (Glacier Instant Retrieval)[https://aws.amazon.com/s3/storage-classes/glacier/instant-retrieval/],
+A private S3 Bucket is used to archive all the documents. The configuration uses [Glacier Instant Retrieval](https://aws.amazon.com/s3/storage-classes/glacier/instant-retrieval/),
 with the assumption that the data is largely for cold storage but might be needed at a moment's notice.
 
 [S3 Pricing](https://aws.amazon.com/s3/pricing/?nc=sn&loc=4):
@@ -58,7 +58,11 @@ Retrieval
 #### 3. IAM Role
 
 We need a role that is able to read and write to the S3 bucket we are using, for syncing,
-and, be able to read and write to the Secrets Manager secret to retrieve and update the Google Drive token.
+and to read and update the Secrets Manager secret holding the Google Drive token.
+
+The CI job assumes it through GitLab OIDC (`id_tokens`, audience `https://gitlab.com`). Its trust
+allows only this project's protected `main`, in scheduled or manually run (`web`) pipelines. Its
+ARN is the protected, masked CI/CD variable `AWS_ROLE_ARN`.
 
 ```json
 {
@@ -79,14 +83,9 @@ and, be able to read and write to the Secrets Manager secret to retrieve and upd
             ]
         },
         {
-            "Sid": "VisualEditor0",
             "Effect": "Allow",
             "Action": [
                 "secretsmanager:GetSecretValue",
-                "secretsmanager:DescribeSecret",
-                "secretsmanager:PutSecretValue",
-                "secretsmanager:UpdateSecretVersionStage",
-                "secretsmanager:ListSecretVersionIds",
                 "secretsmanager:UpdateSecret"
             ],
             "Resource": "arn:aws:secretsmanager:us-east-1:012345679:secret:MY-SECRET"
@@ -94,3 +93,21 @@ and, be able to read and write to the Secrets Manager secret to retrieve and upd
     ]
 }
 ```
+
+## Running the sync
+
+- **Weekly:** a pipeline schedule on `main` runs the `sync` job.
+- **By hand:** Build → Pipelines → Run pipeline, on `main`. Set `DRY_RUN` to `true` to see what
+  rclone would copy and delete without changing the bucket. An API-triggered pipeline is refused
+  by AWS.
+- **What the job log shows:** counts only (files transferred, checked, deleted, errors), never
+  file names. The full rclone log is saved to `sync-logs/<job id>.log` in the bucket, outside
+  the synced `Documents/` prefix.
+- **The token round-trip:** the job reads the Drive token from Secrets Manager, rclone refreshes
+  it during the sync, and the job saves it back, even when the sync fails. It never saves an
+  empty or unreadable token.
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/). `make install`, then `make lint`, `make lint-ci`
+(ruff and mypy) and `make test`.

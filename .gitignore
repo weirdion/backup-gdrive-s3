@@ -292,3 +292,6 @@ pyrightconfig.json
 
 # User overrides
 .rclone.conf
+
+# CI run files (token, rclone binary and log), under the project dir so after_script sees them
+.ci-run/

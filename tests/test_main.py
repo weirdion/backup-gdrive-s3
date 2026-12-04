@@ -18,7 +18,7 @@ TOKEN = {
 def secret(monkeypatch, tmp_path):
     """A fake Secrets Manager holding one secret; run in an empty directory."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("SECRET_NAME", "test-secret")
+    monkeypatch.setenv("AWS_SECRET_ARN", "test-secret")
     monkeypatch.setattr(main, "_init_secrets_manager_client", lambda: object())
     store: dict[str, Any] = {"value": dict(TOKEN), "writes": 0}
 
