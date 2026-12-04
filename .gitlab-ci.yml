@@ -92,7 +92,10 @@ sync:
     - export PATH="$RUN_BIN:$PATH"
     - make run ARGS=setup
     - if [ "$DRY_RUN" = "true" ]; then DRY_RUN_FLAG=--dry-run; else DRY_RUN_FLAG=; fi
-    - 'rclone sync $DRY_RUN_FLAG --config .rclone.conf --log-file "$SYNC_LOG" --log-level INFO GDrive: "AWSS3:$S3_BUCKET_NAME/Documents"'
+    # --max-delete: a normal week deletes a handful of files; more than 50 more likely means a bad
+    # Drive listing than a clean-up. rclone deletes at most 50, then stops (exit 7) and the job
+    # fails, for a look at the log artifact. Copies still happen: deletes come at the end.
+    - 'rclone sync $DRY_RUN_FLAG --max-delete 50 --config .rclone.conf --log-file "$SYNC_LOG" --log-level INFO GDrive: "AWSS3:$S3_BUCKET_NAME/Documents"'
     - echo "rclone finished without errors${DRY_RUN_FLAG:+ (dry run; nothing was changed)}."
     # Saved here so a failed save fails the job; after_script covers runs that stop earlier.
     - make run ARGS=clean

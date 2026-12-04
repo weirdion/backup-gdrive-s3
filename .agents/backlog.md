@@ -5,16 +5,21 @@ If it is not here and is not in flight, it does not exist.
 
 ---
 
-## Cap deletions per run with `--max-delete`
+## Drive: move off rclone's shared OAuth client_id — urgent
 
-**What:** add `--max-delete N` to the sync, so a run that would delete more than N files stops
-deleting and fails. Guards against an empty or wrong Drive listing (bad token, wrong account,
-scope change) wiping `Documents/` in one run. Cheaper and narrower than the versioning item below.
+**What:** rclone 1.76 logs "This remote uses rclone's shared Google Drive client_id, which is
+being retired and will stop working during 2026" (job 18649082317). The stored token was issued
+to that client, so when Google turns it off, the token can't refresh and every backup stops.
+Fix: the operator creates a Google Cloud OAuth client (Desktop app, Drive API on, consent screen
+**published to Production**: in Testing, refresh tokens expire after 7 days), authorises a new
+`drive.readonly` token with it, and the job passes the client ID and secret to rclone.
+Open choice: client ID and secret as protected CI variables or inside the Secrets Manager secret
+(changes the secret's shape and the token round-trip).
 
-**Why parked:** N should come from a normal week, which the first dry run shows. Approach
-confirmed by the operator (2026-12-04).
+**Why parked:** needs the operator in Google Cloud; the first real GitLab sync comes first since
+the shared client still works today.
 
-**Pull forward:** after the first `DRY_RUN=true` run's counts are read.
+**Pull forward:** right after the first real sync. It's December, so "during 2026" is now.
 
 ## Deletions in Drive are deleted from the backup
 

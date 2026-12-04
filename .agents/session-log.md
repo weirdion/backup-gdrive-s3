@@ -22,7 +22,16 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
   API). Hold it until a dry run passes: the first Saturday run would be real.
 - **Operator decisions:** full log as a members-only job artifact (30 days), not S3; that also
   closes the blind spot above. `--max-delete` yes, number after the dry run. Job stays `check`.
-- **Next:** operator re-runs "Run pipeline" with `DRY_RUN=true`.
+- **Dry runs passed:** job 18648848123 (0 copies, 0 deletes, 871 match) and, after the operator
+  added one file and deleted one Sheet, job 18649082317 (exactly those two). Artifact
+  members-only (signed out: 403/404). Every stand-in item in needs-verification is now real
+  except the token keys.
+- **`--max-delete 50`** added (operator's number). Tested offline on v1.76.0: over the limit it
+  deletes up to 50, then exits 7; copies still land.
+- **New, urgent:** rclone warns its shared Drive client_id is being retired during 2026. Backlog
+  item at the top; needs the operator in Google Cloud.
+- **Next:** first real sync ("Run pipeline", `DRY_RUN=false`), read it, then create the
+  schedule; then the client_id move; then steps 6–8.
 
 ## 2026-12-04 — Paused, waiting on the operator (steps 5 and the dry run)
 

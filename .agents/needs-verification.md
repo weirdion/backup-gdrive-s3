@@ -31,14 +31,15 @@ The job's shell flow was run offline (2026-12-04) with stand-ins for these. The 
 
 - [x] boto3 assumes the role: job 18648357367 (2026-12-04) read the secret in `setup` and
       saved it with `UpdateSecret` in `clean`.
-- [ ] rclone assumes the role. Failed in job 18648357367: "Missing Region" on STS (rclone takes
-      the STS region only from `AWS_REGION`); fixed by setting it on the job.
-- [ ] `make run ARGS=setup` installs runtime deps only (`UV_NO_DEV`, `UV_LOCKED`) and writes a
-      config rclone accepts against real Drive and S3.
-- [ ] The dry-run counts are plausible: few transfers, deletions only for files really removed
-      from Drive. A large number of either means stop and read the job's `rclone-sync.log`
-      artifact before a real run.
-- [ ] The `rclone-sync.log` artifact is attached to the job and members-only (signed out, its
-      download is refused).
+- [x] rclone assumes the role: job 18648848123 (dry run, 2026-12-04) listed Drive and the bucket
+      with no errors, after `AWS_REGION` was set (job 18648357367 had failed on "Missing Region").
+- [x] `make run ARGS=setup` installed 7 runtime packages and wrote a config rclone accepted
+      against real Drive and S3 (same job).
+- [x] The dry-run counts are plausible. Job 18648848123: 0 to transfer, 0 to delete, 871 match.
+      Operator then added a file in `unsorted/` and deleted a Sheet at the root; job 18649082317
+      showed exactly 1 copy under `unsorted/` and 1 `.xlsx` delete at the root (checked in the
+      artifact without printing names).
+- [x] The `rclone-sync.log` artifact is attached (expires 2027-01-03). Signed out: API 403,
+      web download and raw 404.
 - [ ] The saved token's keys after the run (whether rclone 1.76 added fields; the code now
       passes them through either way).
