@@ -1,25 +1,23 @@
-[tool.poetry]
+[project]
 name = "backup-gdrive-s3"
 version = "0.1.0"
 description = "Backup scripts for syncing Google Drive to S3 Glacier IR"
-authors = ["Ankit Patterson <dev@weirdion.com>"]
+authors = [{ name = "Ankit Patterson", email = "dev@weirdion.com" }]
 license = "MIT"
 readme = "README.md"
-package-mode = false
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.42.68",
+]
 
-[tool.poetry.dependencies]
-python = "^3.12"
-boto3 = "^1.42.68"
+[dependency-groups]
+dev = [
+    "black>=26.3.1",
+    "isort>=8.0.1",
+    "pytest>=9.0.2",
+]
 
-
-[tool.poetry.group.dev.dependencies]
-black = "^26.3.1"
-isort = "^8.0.1"
-pytest = "^9.0.2"
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+# No [build-system]: these are scripts run in place, not a package to install.
 
 [tool.black]
 target-version = ['py312']

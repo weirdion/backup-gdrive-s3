@@ -8,31 +8,31 @@ LINT_TARGETS=$(SRC_DIR) $(TEST_DIR)
 # Run install job by default
 default: install
 
-# Install dependencies using Poetry
+# Install dependencies from uv.lock
 install:
-	poetry install $(ARGS)
+	uv sync $(ARGS)
 
-# Update dependencies using Poetry
+# Update dependencies within pyproject.toml's ranges
 update:
-	poetry update
+	uv lock --upgrade
 
 # Run linters locally to fix things
 lint:
-	poetry run black $(LINT_TARGETS)
-	poetry run isort $(LINT_TARGETS)
+	uv run black $(LINT_TARGETS)
+	uv run isort $(LINT_TARGETS)
 
 # Run linters in CI
 lint-ci:
-	poetry run black --check $(LINT_TARGETS)
-	poetry run isort --check $(LINT_TARGETS)
+	uv run black --check $(LINT_TARGETS)
+	uv run isort --check $(LINT_TARGETS)
 
 # Run tests
 test:
-	poetry run pytest $(TEST_DIR)
+	uv run pytest $(TEST_DIR)
 
 # Run the main script
 run:
-	poetry run python3 $(SRC_DIR)/main.py $(ARGS)
+	uv run python $(SRC_DIR)/main.py $(ARGS)
 
 # Clean up the project
 clean:
