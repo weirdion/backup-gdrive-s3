@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 
 import boto3
@@ -31,15 +32,38 @@ def setup():
     rclone_config.save_to_file()
 
 
-def clean():
-    # Write credentials to an INI file
-    rclone_config = RCloneConfig()
-    # load from file, rclone refreshes the token during the run
-    rclone_config.load_from_file()
+def _refreshed_token(rclone_config: RCloneConfig) -> dict:
+    """
+    The token rclone left in the config file, or exit without returning one.
 
-    # Retrieve credentials from AWS Secrets Manager
+    clean() runs even when setup or the sync failed. Without these checks a missing file
+    falls back to the empty default token, and saving that would overwrite the only stored
+    token, stopping every later run until Drive is re-authorised by hand.
+    """
+    if not rclone_config.file_path.exists():
+        raise SystemExit(f"{rclone_config.file_path} not found; keeping the stored token.")
+
+    rclone_config.load_from_file()
+    token = rclone_config.gdrive["token"]
+    if isinstance(token, str):
+        try:
+            token = json.loads(token)
+        except json.JSONDecodeError:
+            raise SystemExit(
+                "Token in the rclone config is not valid JSON; keeping the stored token."
+            )
+
+    if not isinstance(token, dict) or not token.get("refresh_token"):
+        raise SystemExit("No refresh token in the rclone config; keeping the stored token.")
+    return token
+
+
+def clean():
+    # rclone refreshes the token during the run; save that copy for the next run
+    token = _refreshed_token(RCloneConfig())
+
     secrets_manager = _init_secrets_manager_client()
-    update_secrets(secrets_manager, os.environ["SECRET_NAME"], rclone_config.gdrive["token"])
+    update_secrets(secrets_manager, os.environ["SECRET_NAME"], token)
 
 
 if __name__ == "__main__":

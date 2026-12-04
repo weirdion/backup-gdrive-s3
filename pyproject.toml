@@ -19,6 +19,10 @@ dev = [
 
 # No [build-system]: these are scripts run in place, not a package to install.
 
+[tool.pytest.ini_options]
+# src/main.py imports its siblings as top-level modules; tests import them the same way.
+pythonpath = ["src"]
+
 [tool.black]
 target-version = ['py312']
 line-length = 100
