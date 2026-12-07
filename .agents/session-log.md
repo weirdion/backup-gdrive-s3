@@ -8,6 +8,14 @@ things awaiting a real run to [needs-verification.md](needs-verification.md).
 
 ---
 
+## 2026-12-07 — First scheduled run read
+
+- **Job 18676694472** (schedule, 2026-12-05, started 10:48 UTC rather than 10:15: GitLab's
+  schedule lag): green; 2 copied, 0 deleted, 871 checked, no errors, token saved. Artifact
+  members-only (signed out 403/404). **0 duplicates**: backlog item closed.
+- Still logs the shared client_id notice; that move is next.
+- **Open for the operator:** bucket writes and the secret's date (needs-verification).
+
 ## 2026-12-04 (midday) — Paused before the client_id move
 
 - **Done since the entry below:** first real sync (job 18649385108); schedule 4603311 created

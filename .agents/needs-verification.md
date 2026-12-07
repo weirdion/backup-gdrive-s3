@@ -13,14 +13,16 @@ one-line record and keep this list to what is still open.
 
 Definition of done for the migration (agent-manager initiative, step 8). All of:
 
-- [ ] A manually run schedule is green, **and** its log shows rclone finished without errors.
-      Partial: the manual real run (job 18649385108, web, 2026-12-04) is green, rclone finished
-      without errors (1 copied, 1 deleted, 871 match). The schedule (4603311, `15 10 * * 6` UTC)
-      first fires 2026-12-05 10:15 UTC; tick on that run.
-- [ ] The bucket shows new writes from that run. rclone logged the copy under `unsorted/` as
-      done; operator to confirm the object in the bucket (the agent has no AWS access here).
-- [ ] The secret's last-changed date moved (the refreshed token was saved). Job logged
-      "Saved the refreshed Drive token."; operator to confirm the date in the console.
+- [x] A scheduled run is green, **and** its log shows rclone finished without errors. Job
+      18676694472 (schedule 4603311, 2026-12-05; started 10:48 UTC, GitLab's schedule lag): 2
+      copied (1 new, 1 replaced), 0 deleted, 871 checked, no errors, 0 duplicates, token saved.
+      Earlier manual real run: job 18649385108 (web, 2026-12-04).
+- [ ] The bucket shows new writes from that run. rclone logged 2 copies on 2026-12-05 (and the
+      `unsorted/` test file on 2026-12-04); operator to confirm in the bucket (the agent has no
+      AWS access here).
+- [ ] The secret's last-changed date moved (the refreshed token was saved). Both runs logged
+      "Saved the refreshed Drive token."; operator to confirm in the console that it changed
+      ~10:49 UTC on 2026-12-05.
 - [x] Signed out, the job log is not readable (a request carrying no token). 2026-12-04, on
       `check` job 18635957527: API trace 401, web job page 404, raw log 403. Same visibility
       setting covers the sync job.
